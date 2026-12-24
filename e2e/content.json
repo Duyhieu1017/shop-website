@@ -1,0 +1,84 @@
+{
+ "contact": {
+  "phone": "091 108 2200",
+  "hours": "8:00–17:00, thứ 2 đến thứ 6",
+  "address": "95 Ái Mộ, Bồ Đề, Long Biên, Hà Nội",
+  "map": "https://maps.app.goo.gl/ZvwvDp8QsFk6SRHE7",
+  "year": "2026–2027"
+ },
+ "slide_1": {
+  "over": "Năm học 2026–2027",
+  "title": "Đồng phục mới đã có hàng",
+  "text": "Đặt online, nhận tại trường. Chọn đúng size cho con với bảng số đo theo từng cấp.",
+  "a_label": "Mua đồng phục",
+  "a_link": "/san-pham?loai=dong-phuc",
+  "b_label": "Xem bảng size",
+  "b_link": "/thong-tin#bang-size"
+ },
+ "slide_2": {
+  "over": "Vở và sách giáo khoa",
+  "title": "Đủ vở, đủ sách cho năm học",
+  "text": "Vở học liệu và sách của chương trình Việt Nam, chương trình Quốc tế.",
+  "a_label": "Xem vở học liệu",
+  "a_link": "/san-pham?loai=vo",
+  "b_label": "Xem sách giáo khoa",
+  "b_link": "/san-pham?loai=sach"
+ },
+ "slide_3": {
+  "over": "Bán trú",
+  "title": "Túi ngủ cho giờ nghỉ trưa",
+  "text": "Gọn nhẹ, dễ mang theo, giao tới lớp của con.",
+  "a_label": "Xem túi ngủ",
+  "a_link": "/san-pham?loai=tui-ngu",
+  "b_label": "Cách nhận hàng",
+  "b_link": "/thong-tin#nhan-hang"
+ },
+ "buy": {
+  "title": "Hướng dẫn mua hàng",
+  "text": "1. Chọn sản phẩm, cấp học và size rồi thêm vào giỏ.\n2. Mở giỏ hàng, kiểm tra số lượng và bấm Tiến hành thanh toán.\n3. Điền thông tin phụ huynh, họ tên và lớp của học sinh.\n4. Chọn cách nhận hàng và cách trả tiền, rồi hoàn tất trên trang OnePay.\n5. Cửa hàng gửi biên nhận qua email kèm đường dẫn để theo dõi đơn."
+ },
+ "pay": {
+  "title": "Phương thức thanh toán",
+  "text": "Trên website, đơn hàng được thanh toán qua cổng OnePay: thẻ ATM nội địa và tài khoản ngân hàng, mã QR, hoặc thẻ quốc tế. Hàng được giữ 15 phút trong lúc chờ thanh toán. Cửa hàng không lưu thông tin thẻ.",
+  "bank_title": "Chuyển khoản khi mua trực tiếp tại quầy",
+  "bank_owner": "Công ty Cổ phần Đầu tư và Phát triển Giáo dục S.S.G",
+  "bank_number": "100 443 2055",
+  "bank_name": "SHB, chi nhánh Hoàn Kiếm",
+  "bank_memo": "Phí [Dịch vụ] cho HS [Họ và tên] [Lớp] [Mã học sinh]",
+  "counter": "Thanh toán tại trường: Phòng Tài chính Kế toán, tầng 1 nhà Respect."
+ },
+ "receive": {
+  "title": "Nhận hàng",
+  "text": "**Giao tới lớp của con:** miễn phí, cửa hàng giao theo họ tên và lớp đã điền trên đơn.\n\n**Nhận tại quầy Dịch vụ Học sinh:** miễn phí, 8:00–17:00, thứ 2 đến thứ 6. Đọc mã đơn khi tới nhận."
+ },
+ "size": {
+  "title": "Bảng size",
+  "text": "Mỗi mẫu có số đo riêng. Mở sản phẩm và bấm Bảng size để xem số đo của đúng mẫu đó. Nếu số đo của con nằm giữa hai size, nên chọn size lớn hơn."
+ },
+ "about": {
+  "title": "Cửa hàng Dịch vụ Học sinh",
+  "text": "Cửa hàng phục vụ đồng phục, vở, sách giáo khoa và đồ bán trú cho học sinh Wellspring Hanoi từ Tiểu học tới Trung học phổ thông.\n\nQuý phụ huynh đặt trên website, nhà trường giao tới lớp của con hoặc giữ sẵn tại quầy.",
+  "has_title": "Cửa hàng có gì",
+  "has_1_title": "Đồng phục",
+  "has_1_text": "Áo polo, sơ mi, vest, quần, chân váy, đồ thể thao và phụ kiện.",
+  "has_2_title": "Vở và sách",
+  "has_2_text": "Vở học liệu của trường, sách theo từng chương trình.",
+  "has_3_title": "Đồ bán trú",
+  "has_3_text": "Túi ngủ cho giờ nghỉ trưa.",
+  "how_title": "Mua thế nào",
+  "how_1_title": "Chọn hàng",
+  "how_1_text": "Chọn đúng cấp học và size của con.",
+  "how_2_title": "Điền thông tin",
+  "how_2_text": "Tên phụ huynh, tên học sinh và lớp.",
+  "how_3_title": "Thanh toán",
+  "how_3_text": "Quét mã QR hoặc trả bằng thẻ qua OnePay.",
+  "how_4_title": "Nhận hàng",
+  "how_4_text": "Tại lớp của con hoặc tại quầy Dịch vụ Học sinh.",
+  "end_title": "Chọn đồng phục cho năm học mới",
+  "end_label": "Xem đồng phục"
+ },
+ "return": {
+  "title": "Đổi size",
+  "text": "Cửa hàng nhận đổi trong 7 ngày làm việc kể từ ngày nhận hàng.\n\nSản phẩm đổi cần:\n\n- còn nguyên tem mác;\n- chưa sử dụng, chưa giặt, chưa là.\n\nMang theo hoá đơn hoặc biên nhận điện tử khi tới quầy."
+ }
+}

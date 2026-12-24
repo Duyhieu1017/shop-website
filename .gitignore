@@ -1,0 +1,11 @@
+node_modules
+dist
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+test-results
+playwright-report
+# Ảnh lấy từ shop.wellspring.edu.vn để tải lên WIS, không thuộc mã nguồn
+anh-san-pham

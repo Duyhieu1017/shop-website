@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+@source './lib'; /* .gitignore của thư mục cha có thể bỏ qua lib/, khai thẳng để luôn được quét */
+
+@font-face {
+  font-family: 'Mulish';
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('/fonts/mulish-normal-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Mulish';
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('/fonts/mulish-normal-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AA, U+20AD-20C0;
+}
+@font-face {
+  font-family: 'Mulish';
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('/fonts/mulish-normal-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Token lấy từ Figma «School Shop». Màn từ 1000px trở lên dùng bản máy tính, dưới đó dùng bản điện thoại. */
+@theme {
+  --font-sans: 'Mulish', system-ui, sans-serif;
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-lg: 1000px;
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: var(--ease-smooth);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-brand: #002855;
+  --color-ink: #212121;
+  --color-muted: #757575;
+  --color-line: #ebebeb;
+  --color-soft: #f5f5f5;
+  --color-softer: #f0f0f0;
+  --color-field: #f6f6f6;
+  --color-tag: #009483;
+  --color-made: #00687f;
+  --color-sky: #e5ecf9;
+  --color-peach: #ffe6df;
+  --color-mint: #dafbf7;
+  --color-rose: #ffd4d3;
+  --color-danger: #b3261e;
+  --color-level-1: #f05023;
+  --color-level-2: #4795b6;
+  --color-level-3: #bed232;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 104px; }
+  body { @apply bg-white font-sans text-ink antialiased; }
+  a, button { transition: color 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s; }
+  button, [role='button'], select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  dialog { color: inherit; }
+}
+
+@utility wrap { width: 100%; max-width: 1328px; margin-inline: auto; padding-inline: 16px; @variant lg { padding-inline: 24px; } }
+/* Danh sách cuộn trong khung có lề ≥ 24px: thanh cuộn 6px nằm trong lề, cách nội dung 14px, nội dung vẫn thẳng mép khung. */
+@utility side-bar { margin-right: -20px; padding-right: 14px; scrollbar-gutter: stable; &::-webkit-scrollbar { width: 6px; } &::-webkit-scrollbar-thumb { border-radius: 3px; background: #c4c4c4; } }
+/* Ảnh hàng cửa hàng tải lên luôn là JPEG nền trắng: tô trắng rồi hạ sáng cả ô về đúng màu --color-soft (245/255). */
+@utility photo-soft { background: #fff; filter: brightness(0.961); }
+@utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+/* ── Chuyển động ── Chỉ đụng opacity, translate, scale để không phải dàn trang lại khi chạy. */
+@keyframes rise { from { opacity: 0; translate: 0 var(--rise, 20px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { 0% { scale: 0.4; opacity: 0; } 60% { scale: 1.15; opacity: 1; } }
+@keyframes slide-img { from { opacity: 0; translate: var(--dx, 0) 0; } }
+@keyframes shut { from { opacity: 0; scale: 0.98; translate: 0 var(--dy, -6px); } }
+@keyframes fill-x { from { transform: scaleX(0); } }
+@utility rise { animation: rise 0.6s var(--ease-smooth) calc(var(--i, 0) * 70ms) backwards; }
+@utility page-in { --rise: 10px; animation: rise 0.45s var(--ease-smooth) backwards; }
+@utility fade-in { animation: fade 0.35s ease-out backwards; }
+/* Chờ dưới 0,2 giây thì không nháy chữ Đang tải. */
+@utility fade-late { animation: fade 0.3s ease-out 0.2s backwards; }
+@utility pop { animation: pop 0.4s var(--ease-smooth) backwards; }
+@utility slide-img { animation: slide-img 0.4s var(--ease-smooth) backwards; }
+@utility drop-in { animation: shut 0.2s var(--ease-smooth) backwards; }
+@utility fill-x { transform-origin: left; animation: fill-x linear backwards; }
+[data-reveal='wait'] { opacity: 0; }
+[data-reveal='in'] { animation: rise 0.6s var(--ease-smooth) calc(var(--i, 0) * 70ms) backwards; }
+
+/* Bảng trượt: hướng vào theo --tx, --ty; đóng thì chạy ngược lại rồi mới ẩn. */
+.sheet { opacity: var(--op, 1); translate: var(--tx, 0) var(--ty, 0); scale: var(--sc, 1); pointer-events: none; transition: translate 0.4s var(--ease-smooth), scale 0.4s var(--ease-smooth), opacity 0.25s ease-out, overlay 0.4s allow-discrete, display 0.4s allow-discrete; }
+.sheet::backdrop { opacity: 0; transition: opacity 0.3s ease-out, overlay 0.4s allow-discrete, display 0.4s allow-discrete; }
+.sheet[open] { opacity: 1; translate: 0 0; scale: 1; pointer-events: auto; }
+.sheet[open]::backdrop { opacity: 1; }
+@starting-style {
+  .sheet[open] { opacity: var(--op, 1); translate: var(--tx, 0) var(--ty, 0); scale: var(--sc, 1); }
+  .sheet[open]::backdrop { opacity: 0; }
+}
+.sheet-right { --tx: 100%; }
+.sheet-zoom { --op: 0; --sc: 0.97; --ty: 12px; }
+.sheet-toast { --ty: 100%; @variant lg { --op: 0; --sc: 0.98; --ty: -12px; } }
+
+/* Mục gập mở: trình duyệt chưa hỗ trợ thì mở tức thì như cũ. */
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.3s var(--ease-smooth), opacity 0.3s, content-visibility 0.3s allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { opacity: 1 !important; }
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+}
