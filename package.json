@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "brand-lint": "node tools/brand-lint/brand-lint.mjs",
     "preview": "vite preview",
     "demo": "vite --config e2e/demo.vite.config.ts",
     "e2e": "playwright test"
