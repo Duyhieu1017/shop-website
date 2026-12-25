@@ -1,0 +1,36 @@
+{
+  "rules": [
+    {
+      "id": "text-cut-word",
+      "severity": "error",
+      "pattern": "\\bnumberOfLines\\s*[=:]|\\bellipsizeMode\\s*[=:]|(?<![\\w-])(?:text-ellipsis|line-clamp-(?!none)[\\w\\[(])|[\\\"'`](?:[^\\\"'`]*[\\s:!])?truncate(?=[\\s\\\"'`])|@apply\\b[^;]*\\btruncate\\b|\\btext-overflow\\s*:\\s*ellipsis|\\btextOverflow\\s*:|\\bline-clamp\\s*:\\s*\\d|\\b(?:Webkit)?[lL]ineClamp\\s*:|\\.(?:slice|substring|substr)\\(\\s*0\\s*,[^)]*\\)\\s*(?:\\+\\s*[\\\"'`]|\\}\\s*)(?:…|\\.\\.\\.)",
+      "flags": "",
+      "message": "Không cắt chữ giữa từ («THÔN…»). Vẫn giới hạn số dòng được, nhưng từ nào không đủ chỗ thì bỏ cả từ rồi mới «…» (mẫu: components/Common/ClampText.tsx của parent-portal-mobile). Chữ do máy chủ soạn: rút gọn ở ranh giới từ (mẫu: truncatePreview). Bất khả kháng thì ghi lý do bằng brand-lint-disable-next-line text-cut-word."
+    }
+  ],
+  "allowlistPaths": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/*.min.*",
+    "**/package-lock.json",
+    "**/tools/brand-lint/**"
+  ],
+  "allowlistPathsByRule": {
+    "text-cut-word": [
+      "**/*.py",
+      "**/*.md",
+      "**/*.json",
+      "**/*.html",
+      "**/*.sh",
+      "**/*.yml",
+      "**/*.yaml",
+      "**/*.mjs",
+      "**/*.cjs",
+      "**/*.test.*",
+      "**/__tests__/**",
+      "**/scripts/**",
+      "**/tools/**"
+    ]
+  },
+  "inlineIgnoreMarker": "brand-lint-disable-next-line"
+}

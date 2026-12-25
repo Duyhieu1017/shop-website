@@ -17,11 +17,18 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        # brand-lint diff `origin/main...HEAD` cần đủ lịch sử
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
+
+      # Chặn chữ bị cắt giữa từ («THÔN…»); chỉ soi dòng thêm mới.
+      - name: Chặn cắt chữ giữa từ
+        run: npm run brand-lint
 
       - name: Cài dependency
         run: npm ci --no-audit --no-fund
