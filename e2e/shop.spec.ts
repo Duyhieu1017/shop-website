@@ -108,6 +108,19 @@ test('gio-hang: thiếu hàng thì chặn, sửa được, xoá hết thì trố
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: /khỏi giỏ/ }).first().click()
   await expect(page.getByRole('heading', { name: 'Giỏ hàng đang trống' })).toBeVisible()
 })
+test('set-truot: rê chuột thì hai thẻ trượt đều, không nhảy', async ({ page }) => {
+  test.skip(mobile(), 'điện thoại không có rê chuột')
+  await page.goto('/')
+  const cards = page.locator('article[data-edit="sets"]')
+  await cards.first().scrollIntoViewIfNeeded()
+  const grow = () => cards.evaluateAll((l) => l.map((e) => Number((e as HTMLElement).style.flexGrow)))
+  const sum = (l: number[]) => l.reduce((a, b) => a + b, 0)
+  const rest = await grow()
+  await cards.nth(1).hover({ position: { x: 60, y: 200 } })
+  await expect.poll(grow).not.toEqual(rest)
+  expect(sum(await grow())).toBe(sum(rest)) // tổng đổi thì tỉ lệ nhảy ngay khung hình đầu
+  await expect(cards.nth(1).getByText('Trong set nữ').filter({ visible: true })).toBeVisible()
+})
 test('set: một size cho cả set, đổi riêng, bỏ món, thêm giỏ', async ({ page }) => {
   await page.goto('/')
   await button(page, 'Chọn size set nam').click()

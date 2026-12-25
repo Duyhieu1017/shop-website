@@ -8,12 +8,13 @@ import type { Content } from '@/lib/types'
 import { useTitle } from '@/lib/useTitle'
 
 const TOPICS: [string, string][] = [['product', 'Sản phẩm, size'], ['order', 'Đơn hàng'], ['return', 'Đổi trả'], ['payment', 'Thanh toán'], ['other', 'Nội dung khác']]
-type Card = [IconName, string, string, string, string]
+/** [icon, tên, giá trị, ghi chú, đường dẫn, ô của giá trị ở phần `contact`] */
+type Card = [IconName, string, string, string, string, ('phone' | 'address')?]
 /** Email bật cờ hiện trên website ở WIS, Cửa hàng học liệu > Cài đặt; không có thì không hiện thẻ Email. */
 const cardsOf = (emails: string[], c?: Content['contact']): Card[] => [
-  ...(c ? [['call', 'Điện thoại', c.phone, c.hours, phoneHref(c.phone)] as Card] : []),
+  ...(c ? [['call', 'Điện thoại', c.phone, c.hours, phoneHref(c.phone), 'phone'] as Card] : []),
   ...emails.map((email): Card => ['message', 'Email', email, 'Trả lời trong giờ làm việc', `mailto:${email}`]),
-  ...(c ? [['school', 'Quầy Dịch vụ Học sinh', c.address, c.hours, c.map] as Card] : []),
+  ...(c ? [['school', 'Quầy Dịch vụ Học sinh', c.address, c.hours, c.map, 'address'] as Card] : []),
 ]
 const EMPTY = { name: '', phone: '', email: '', topic: '', order_code: '', message: '' }
 
@@ -45,8 +46,8 @@ export default function ContactPage() {
       <Crumbs items={[['Trang chủ', '/'], ['Liên hệ']]} />
       <h1 className="text-[28px] font-extrabold text-brand lg:text-[40px]">Liên hệ</h1>
       <div className="mt-8 grid items-start gap-12 lg:mt-12 lg:grid-cols-2 lg:gap-16">
-        <ul className="flex flex-col gap-3">{cardsOf(emails, content?.contact).map(([icon, title, value, note, href]) => (
-          <li key={href}><a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} className="flex gap-4 bg-soft p-5 hover:bg-line lg:p-7"><Icon name={icon} className="text-brand" /><span className="min-w-0"><span className="block text-sm text-muted">{title}</span><b className="block break-words text-lg text-brand">{value}</b><span className="text-sm text-muted">{note}</span></span></a></li>
+        <ul className="flex flex-col gap-3">{cardsOf(emails, content?.contact).map(([icon, title, value, note, href, field]) => (
+          <li key={title === 'Email' ? href : title} data-edit={field ? 'contact' : 'emails'}><a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} className="flex gap-4 bg-soft p-5 hover:bg-line lg:p-7"><Icon name={icon} className="text-brand" /><span className="min-w-0"><span className="block text-sm text-muted">{title}</span><b className="block break-words text-lg text-brand"><span data-field={field}>{value}</span></b><span data-field={field && 'hours'} className="text-sm text-muted">{note}</span></span></a></li>
         ))}</ul>
         <section aria-labelledby="gui-tin"><h2 id="gui-tin" className="mb-5 text-2xl font-extrabold text-brand">Gửi tin nhắn</h2>
           {state === 'sent' ? <div role="status" className="flex flex-col items-start gap-3 bg-mint p-6"><p className="font-bold">Đã gửi tin nhắn</p><p>Cửa hàng sẽ trả lời Quý phụ huynh qua email hoặc điện thoại.</p><button type="button" className="font-bold text-brand underline" onClick={() => setState('')}>Gửi tin khác</button></div> : (

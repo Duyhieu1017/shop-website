@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { Dropdown } from './Dropdown'
 import { useLinger } from '@/lib/motion'
@@ -46,17 +46,19 @@ export function FieldBox({ label, error, children }: { label: string; error?: st
     </div>
   )
 }
-export const TextField = ({ label, error, ...rest }: { label: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) => (
-  <FieldBox label={label} error={error}>{(id, box, d) => <input id={id} aria-invalid={!!error} aria-describedby={d} {...rest} className={clsx(box, 'h-12')} />}</FieldBox>
+/** `invalid`: tô đỏ ô mà không kèm câu lỗi (câu lỗi nằm ở khung khác). */
+export const TextField = ({ label, error, invalid, ...rest }: { label: string; error?: string; invalid?: boolean; ref?: Ref<HTMLInputElement>; 'data-focus'?: boolean } & InputHTMLAttributes<HTMLInputElement>) => (
+  <FieldBox label={label} error={error}>{(id, box, d) => <input id={id} aria-invalid={!!error || invalid} aria-describedby={d} {...rest} className={clsx(box, 'h-12', invalid && 'border-danger!')} />}</FieldBox>
 )
 export function SelectField({ label, error, value, options, placeholder, onChange }: {
-  label: string; error?: string; value: string; options: [string, string][]; placeholder: string; onChange: (v: string) => void
+  label: string; error?: string; value: string; options: [value: string, label: string, note?: string][]; placeholder: string; onChange: (v: string) => void
 }) {
+  const on = options.find(([v]) => v === value)
   return (
     <FieldBox label={label} error={error}>
       {(id, box, d) => (
-        <Dropdown id={id} value={value} options={options.map(([v, l]) => ({ value: v, label: l }))} onChange={onChange} invalid={!!error} describedBy={d} className={clsx(box, 'flex h-12 items-center justify-between gap-2', !value && 'text-muted')}>
-          <span className="truncate">{options.find(([v]) => v === value)?.[1] ?? placeholder}</span><Icon name="chevron-right" size={18} className="rotate-90 text-ink" />
+        <Dropdown id={id} value={value} options={options.map(([v, l, note]) => ({ value: v, label: l, note }))} onChange={onChange} invalid={!!error} describedBy={d} className={clsx(box, 'flex h-12 items-center justify-between gap-2', !value && 'text-muted')}>
+          <span className="min-w-0 leading-tight"><span className="block truncate">{on?.[1] ?? placeholder}</span>{on?.[2] && <span className="block truncate text-[13px] text-muted">{on[2]}</span>}</span><Icon name="chevron-right" size={18} className="rotate-90 text-ink" />
         </Dropdown>
       )}
     </FieldBox>
@@ -98,7 +100,10 @@ export function Sheet({ open, onClose, label, className, motion = 'right', child
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) {
+      d.showModal() // tự đặt con trỏ vào nút đầu tiên, tức nút Đóng
+      d.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true })
+    }
     if (!open && d.open) d.close()
     document.documentElement.style.overflow = open ? 'hidden' : ''
     return () => { document.documentElement.style.overflow = '' }

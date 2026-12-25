@@ -10,7 +10,6 @@ import { cart, MAX_LINES } from '@/lib/cart'
 import { categoryOf, labelOf, LEVELS, useCatalog } from '@/lib/catalog'
 import { money, priceOf } from '@/lib/format'
 import type { Product, ProductDetail, Size } from '@/lib/types'
-import { useLiked } from '@/lib/useLiked'
 import { useTitle } from '@/lib/useTitle'
 
 export default function ProductPage() {
@@ -74,7 +73,6 @@ function Detail({ p }: { p: ProductDetail }) {
   const [ask, setAsk] = useState('')
   const [added, setAdded] = useState(false)
   const [guide, setGuide] = useState(false)
-  const [liked, toggleLike] = useLiked(p.id)
   const cat = categoryOf(p)
   const stock = p.sizes.some((s) => s.left > 0)
   const twins = p.style ? (products ?? []).filter((x) => x.style === p.style && x.levels.length).sort((a, b) => a.levels[0].localeCompare(b.levels[0])) : []
@@ -93,7 +91,6 @@ function Detail({ p }: { p: ProductDetail }) {
     <>
       <Stepper label="Số lượng" value={qty} max={Math.max(1, picked?.left ?? 20)} onChange={setQty} className="h-12 lg:h-14" />
       <Button look="block" className="h-12! flex-1 px-3! lg:h-14!" disabled={!stock || picked?.left === 0} onClick={add}><Icon name="cart" />{stock ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</Button>
-      <button type="button" aria-label="Yêu thích" aria-pressed={liked} onClick={toggleLike} className={clsx('grid size-12 shrink-0 place-items-center border lg:size-14', liked ? 'border-brand bg-brand text-white' : 'border-line')}><Icon key={String(liked)} name="heart" className={clsx(liked && 'pop')} /></button>
     </>
   )
   return (

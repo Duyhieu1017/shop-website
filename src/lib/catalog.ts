@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { api, messageOf } from './api'
 import { plain } from './format'
+import { useShown, withDraft } from './preview'
 import type { Content, Level, Product, Photos } from './types'
 
 /** Danh mục trên website. Kho xếp hàng theo nhóm lớn (Đồng phục…), nên danh mục nhỏ suy từ tên hàng rồi mới tới tên nhóm. */
@@ -80,5 +81,6 @@ export const phoneHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}
 
 export function useCatalog() {
   useEffect(() => loadCatalog(), [])
-  return useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state)
+  const now = useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f) }, () => state)
+  return withDraft(now, useShown())
 }

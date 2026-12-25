@@ -10,6 +10,7 @@ const CheckoutPage = lazy(() => import('@/pages/CheckoutPage'))
 const ResultPage = lazy(() => import('@/pages/ResultPage'))
 const ReturnPage = lazy(() => import('@/pages/ResultPage').then((m) => ({ default: m.ReturnPage })))
 const OrderPage = lazy(() => import('@/pages/OrderPage'))
+const MyOrdersPage = lazy(() => import('@/pages/MyOrdersPage'))
 const AboutPage = lazy(() => import('@/pages/AboutPage'))
 const InfoPage = lazy(() => import('@/pages/InfoPage'))
 const ContactPage = lazy(() => import('@/pages/ContactPage'))
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([{
     { path: '/ket-qua', element: <ReturnPage /> },
     { path: '/ket-qua/:key', element: <ResultPage /> },
     { path: '/don-hang/:key', element: <OrderPage /> },
+    { path: '/don-hang-cua-toi', element: <MyOrdersPage /> },
     { path: '/gioi-thieu', element: <AboutPage /> },
     { path: '/thong-tin', element: <InfoPage /> },
     { path: '/lien-he', element: <ContactPage /> },

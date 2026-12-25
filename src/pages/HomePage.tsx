@@ -12,6 +12,7 @@ import { CATEGORIES, inCategory, inStock, loadCatalog, UNIFORM, useCatalog } fro
 import { applyFilters, readFilters, writeFilters, type Filters } from '@/lib/filters'
 import { money } from '@/lib/format'
 import { calm, reveal } from '@/lib/motion'
+import { useShown } from '@/lib/preview'
 import type { Content, PhotoSlot, Product } from '@/lib/types'
 import { useTitle } from '@/lib/useTitle'
 
@@ -19,7 +20,11 @@ const SLIDE_MS = 6000, SLIDES = 3
 
 function Hero() {
   const [at, setAt] = useState(0)
-  const [hold, setHold] = useState(false)
+  const [over, setHold] = useState(false)
+  const shown = useShown()
+  const hold = over || !!shown // đang sửa trong WIS thì đứng yên ở khung đang sửa
+  const want = Number(/^slide_([1-3])$/.exec(shown?.zone ?? '')?.[1] ?? 0) - 1
+  if (want >= 0 && want !== at) setAt(want)
   useEffect(() => {
     if (hold || calm()) return
     const t = setInterval(() => setAt((i) => (i + 1) % SLIDES), SLIDE_MS)
@@ -32,7 +37,7 @@ function Hero() {
   const slides = content ? [content.slide_1, content.slide_2, content.slide_3] : []
   const s = slides[at]
   return (
-    <section aria-roledescription="carousel" aria-label="Giới thiệu nhanh" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)} className="relative lg:h-[min(932px,calc(100vh-80px))] lg:min-h-[560px] lg:bg-softer">
+    <section data-edit={`slide_${at + 1}`} aria-roledescription="carousel" aria-label="Giới thiệu nhanh" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)} className="relative lg:h-[min(932px,calc(100vh-80px))] lg:min-h-[560px] lg:bg-softer">
       <div className="relative h-[420px] overflow-hidden lg:absolute lg:inset-0 lg:h-full">
         {!photo && <Photo alt="Ảnh học sinh mặc đồng phục" className="size-full lg:justify-items-end lg:pr-[25%]" />}
         {Array.from({ length: SLIDES }, (_, i) => {
@@ -44,14 +49,14 @@ function Hero() {
       <div className="wrap relative flex flex-col gap-4 pt-6 lg:h-full lg:justify-center lg:gap-6 lg:pt-0">
         {s ? (
           <div key={at} className="flex flex-col gap-3 *:rise lg:gap-6">
-            <p className="text-sm font-semibold text-brand lg:text-lg">{s.over}</p>
-            <h1 style={{ '--i': 1 } as CSSProperties} className="max-w-[600px] text-[34px] leading-[1.12] font-extrabold tracking-[-0.015em] text-brand lg:text-[64px] lg:leading-[72px]">{s.title}</h1>
-            <p style={{ '--i': 2 } as CSSProperties} className="max-w-[520px] text-base text-ink lg:text-xl lg:leading-[30px]">{s.text}</p>
-            <div style={{ '--i': 3 } as CSSProperties} className="mt-2 flex flex-col gap-3 sm:flex-row"><LinkButton to={s.a_link}>{s.a_label}</LinkButton><LinkButton look="outline" to={s.b_link}>{s.b_label}</LinkButton></div>
+            <p className="text-sm font-semibold text-brand lg:text-lg"><span data-field="over">{s.over}</span></p>
+            <h1 style={{ '--i': 1 } as CSSProperties} className="max-w-[600px] text-[34px] leading-[1.12] font-extrabold tracking-[-0.015em] text-brand lg:text-[64px] lg:leading-[72px]"><span data-field="title">{s.title}</span></h1>
+            <p style={{ '--i': 2 } as CSSProperties} className="max-w-[520px] text-base text-ink lg:text-xl lg:leading-[30px]"><span data-field="text">{s.text}</span></p>
+            <div style={{ '--i': 3 } as CSSProperties} className="mt-2 flex flex-col gap-3 sm:flex-row"><LinkButton to={s.a_link}><span data-field="a_label">{s.a_label}</span></LinkButton><LinkButton look="outline" to={s.b_link}><span data-field="b_label">{s.b_label}</span></LinkButton></div>
           </div>
         ) : <div aria-hidden className="h-[230px] lg:h-[340px]" />}
         <div className="flex gap-2 pt-2 lg:absolute lg:bottom-16 lg:pt-0">
-          {slides.map((x, i) => <button key={i} type="button" aria-label={`Trang ${i + 1}: ${x.title}`} aria-current={i === at} onClick={() => setAt(i)} className={clsx('relative h-2 rounded-full transition-all duration-300 before:absolute before:-inset-2', i === at ? 'w-8 bg-brand/30' : 'w-2 bg-brand/30')}>{i === at && <span key={String(hold)} className={clsx('absolute inset-0 rounded-full bg-brand', !hold && 'fill-x')} style={{ animationDuration: `${SLIDE_MS}ms` }} />}</button>)}
+          {slides.map((x, i) => <button key={i} type="button" data-edit={`slide_${i + 1}`} aria-label={`Trang ${i + 1}: ${x.title}`} aria-current={i === at} onClick={() => setAt(i)} className={clsx('relative h-2 rounded-full transition-all duration-300 before:absolute before:-inset-2', i === at ? 'w-8 bg-brand/30' : 'w-2 bg-brand/30')}>{i === at && <span key={String(hold)} className={clsx('absolute inset-0 rounded-full bg-brand', !hold && 'fill-x')} style={{ animationDuration: `${SLIDE_MS}ms` }} />}</button>)}
         </div>
       </div>
     </section>
@@ -79,6 +84,9 @@ function Tile({ to, title, note, products, big, className }: { to: string; title
 /** Áo cùng kiểu khác cấp học (polo cấp 1, 2, 3) chỉ tính một món trong set; đổi cấp ở bảng chọn size. */
 const oneOfStyle = (items: Product[]) => items.filter((p, i) => !p.style || items.findIndex((x) => x.style === p.style) === i)
 
+/** Độ rộng ba trạng thái. Hai thẻ luôn cộng lại bằng 2 × REST, nếu không thì vừa rê chuột vào tỉ lệ đã nhảy gần tới đích. */
+const REST = 632, WIDE = 820, NARROW = 2 * REST - WIDE
+
 function Sets({ products }: { products: Product[] }) {
   const { photos } = useCatalog()
   const [on, setOn] = useState('')
@@ -90,13 +98,16 @@ function Sets({ products }: { products: Product[] }) {
   return (
     <section ref={reveal} className="wrap pt-20 lg:pt-[140px]">
       <Head title="Mua cả set, đủ bộ cho cả tuần" note="Chọn size một lần cho cả set, vẫn đổi riêng từng món được." />
-      <div className="mt-6 flex flex-col gap-4 lg:mt-8 lg:flex-row" onMouseLeave={() => setOn('')}>
+      <div className="@container mt-6 flex flex-col gap-4 lg:mt-8 lg:flex-row" onMouseLeave={() => setOn('')}>
         {sets.map((s) => (
-          <article key={s.id} onMouseEnter={() => setOn(s.id)} onFocus={() => setOn(s.id)}
-            className="relative flex min-w-0 basis-0 flex-col bg-soft transition-[flex-grow] duration-500 lg:h-[619px]" style={{ flexGrow: on && sets.length > 1 ? (on === s.id ? 820 : 444) : 1 }}>
+          <article key={s.id} data-edit="sets" data-field={`set_${s.id}`} onMouseEnter={() => setOn(s.id)} onFocus={() => setOn(s.id)}
+            className="relative flex min-w-0 basis-0 flex-col bg-soft transition-[flex-grow] duration-600 ease-glide lg:h-[619px]" style={{ flexGrow: on && sets.length > 1 ? (on === s.id ? WIDE : NARROW) : REST }}>
             <div className="relative h-[300px] shrink-0 overflow-hidden lg:h-[520px]">
-              <Photo src={s.photo} alt={s.title} className={clsx('size-full transition-transform duration-700', on === s.id && 'scale-[1.03]')} />
-              <div className={clsx('hidden w-[340px] bg-white p-5 transition-opacity duration-300 lg:absolute lg:right-6 lg:top-6 lg:block lg:max-h-[472px] lg:overflow-y-auto', on === s.id ? 'opacity-100' : 'pointer-events-none opacity-0')}><SetItems items={s.items} title={s.title} /></div>
+              {/* Ảnh giữ nguyên bề rộng lúc mở, thẻ chỉ mở khung cắt: không phải co ảnh lại ở từng khung hình. */}
+              <div className={clsx('h-full lg:absolute lg:inset-y-0 lg:left-1/2 lg:-translate-x-1/2', sets.length > 1 ? 'lg:w-[calc((100cqw-16px)*0.6488)]' : 'lg:w-full')}>
+                <Photo src={s.photo} alt={s.title} className={clsx('size-full transition-transform duration-900 ease-glide will-change-transform', on === s.id && 'scale-[1.03]')} />
+              </div>
+              <div className={clsx('hidden w-[340px] bg-white p-5 transition-[opacity,translate] ease-glide lg:absolute lg:right-6 lg:top-6 lg:block lg:max-h-[472px] lg:overflow-y-auto', on === s.id ? 'opacity-100 delay-200 duration-400' : 'pointer-events-none translate-x-4 opacity-0 duration-200')}><SetItems items={s.items} title={s.title} /></div>
             </div>
             <div className="p-5 lg:hidden"><SetItems items={s.items} title={s.title} /></div>
             <div className="mt-auto flex h-[99px] items-center justify-between gap-3 px-5 lg:px-7">
@@ -133,7 +144,7 @@ function Uniform({ products, year }: { products: Product[]; year?: string }) {
   const found = applyFilters(products, f)
   return (
     <section className="wrap pt-16 lg:pt-24">
-      <Head title={year ? `Đồng phục năm học ${year}` : 'Đồng phục'} note="Màu viền theo cấp học." to="/san-pham?loai=dong-phuc" more="Xem tất cả" />
+      <div data-edit="contact" data-field="year"><Head title={year ? `Đồng phục năm học ${year}` : 'Đồng phục'} note="Màu viền theo cấp học." to="/san-pham?loai=dong-phuc" more="Xem tất cả" /></div>
       <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
         <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-1 lg:px-0">
           {[{ id: 'dong-phuc', label: 'Tất cả' }, ...chips].map((c) => <button key={c.id} type="button" aria-pressed={f.loai === c.id} onClick={() => setF({ ...f, loai: c.id })} className={clsx('shrink-0 rounded-full px-[18px] py-2.5 text-[15px] font-semibold', f.loai === c.id ? 'bg-brand text-white' : 'bg-soft hover:bg-line')}>{c.label}</button>)}
@@ -187,7 +198,7 @@ export default function HomePage() {
       )}
       <section aria-label="Dịch vụ" className="wrap pt-16 lg:pt-20">
         <ul className="grid gap-6 border-t border-line pt-8 lg:grid-cols-3 lg:gap-10 lg:pt-10">
-          {servicesOf(content?.contact).map(([icon, title, text], i) => <li key={title} ref={reveal} style={{ '--i': i } as CSSProperties} className="flex gap-4"><Icon name={icon} size={32} className="text-brand" /><div><h3 className="text-base font-bold">{title}</h3><p className="mt-1 text-[15px] text-muted">{text}</p></div></li>)}
+          {servicesOf(content?.contact).map(([icon, title, text], i) => <li key={title} ref={reveal} data-edit={icon === 'call' ? 'contact' : undefined} style={{ '--i': i } as CSSProperties} className="flex gap-4"><Icon name={icon} size={32} className="text-brand" /><div><h3 data-field="hours" className="text-base font-bold">{title}</h3><p data-field="phone" className="mt-1 text-[15px] text-muted">{text}</p></div></li>)}
         </ul>
       </section>
     </>

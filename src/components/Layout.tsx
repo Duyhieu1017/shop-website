@@ -1,8 +1,11 @@
-import { Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { Outlet, ScrollRestoration, useLocation, useRouteError } from 'react-router'
 import { Footer } from './Footer'
 import { Header } from './Header'
 import { LinkButton, Loading, Notice } from './ui'
+import { WIS } from '@/lib/preview'
+
+const Preview = lazy(() => import('./Preview'))
 
 /** Đổi trang thì trang mới hiện dần. Từ hàng này sang hàng khác vẫn là một trang, trang hàng tự lo phần chuyển. */
 function Page() {
@@ -16,6 +19,7 @@ export const Layout = () => (
     <Header />
     <main id="noi-dung" className="flex-1"><Suspense fallback={<Loading />}><Page /></Suspense></main>
     <Footer />
+    {WIS && <Suspense><Preview /></Suspense>}
     <ScrollRestoration getKey={(l) => (l.key === 'default' ? l.pathname : l.key)} />
   </div>
 )

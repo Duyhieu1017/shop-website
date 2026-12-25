@@ -3,11 +3,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Icon } from '@/components/Icon'
 import { Button, Checkbox, LinkButton, Loading, Notice, SelectField, TextArea, TextField } from '@/components/ui'
+import { account, useAccount } from '@/lib/account'
 import { api, ApiError, messageOf } from '@/lib/api'
 import { useCatalog } from '@/lib/catalog'
-import { pendingKey, readDraft, saveDraft, type Draft } from '@/lib/draft'
-import { money } from '@/lib/format'
-import type { PayWay, ReceiveWay } from '@/lib/types'
+import { OTHER, pendingKey, readDraft, saveDraft, type Draft } from '@/lib/draft'
+import { money, phoneText } from '@/lib/format'
+import type { Child, PayWay, Profile, ReceiveWay } from '@/lib/types'
 import { useQuote } from '@/lib/useQuote'
 import { useTitle } from '@/lib/useTitle'
 
@@ -24,7 +25,7 @@ const RECEIVE: [ReceiveWay, string, string][] = [
 type Errors = Partial<Record<keyof Draft, string>>
 
 /** Kiểm sơ ở trình duyệt; máy chủ kiểm lại toàn bộ. */
-function check(d: Draft): Errors {
+function check(d: Draft, child: Child | undefined, kids: Child[]): Errors {
   const e: Errors = {}
   if (!d.contact_name.trim()) e.contact_name = 'Vui lòng nhập họ tên phụ huynh'
   const phone = d.phone.replace(/[\s.\-()]/g, '')
@@ -32,10 +33,29 @@ function check(d: Draft): Errors {
   else if (!/^\+?\d{9,15}$/.test(phone)) e.phone = 'Số điện thoại không hợp lệ'
   if (!d.email.trim()) e.email = 'Vui lòng nhập email'
   else if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(d.email.trim())) e.email = 'Email không hợp lệ'
-  if (!d.student_name.trim()) e.student_name = 'Vui lòng nhập họ tên học sinh'
-  if (!d.class_title.trim()) e.class_title = 'Vui lòng chọn lớp'
+  if (kids.length) {
+    if (!child) e.student_id = 'Vui lòng chọn học sinh nhận hàng'
+    else if (!child.class_title && d.receive_way === 'class') e.receive_way = 'Con chưa được xếp lớp, Quý phụ huynh vui lòng chọn nhận tại quầy'
+  } else {
+    if (!d.student_name.trim()) e.student_name = 'Vui lòng nhập họ tên học sinh'
+    if (!d.class_title.trim()) e.class_title = 'Vui lòng chọn lớp'
+  }
   if (!d.accept) e.accept = 'Vui lòng đồng ý với điều khoản trước khi thanh toán'
   return e
+}
+
+/** Đăng nhập: điền vào các ô còn trống, có một con thì chọn sẵn. Đăng xuất: gỡ đúng những gì hồ sơ đã điền. */
+function withProfile(d: Draft, now: Profile | null, before: Profile | null): Draft {
+  const p = now ?? before
+  if (!p) return d
+  const own = { contact_name: p.name, phone: phoneText(p.phone), email: p.email }
+  const next = { ...d }
+  for (const k of ['contact_name', 'phone', 'email'] as const) {
+    if (now ? !d[k].trim() : d[k] === own[k]) next[k] = now ? own[k] : ''
+  }
+  const known = d.student_id === OTHER || now?.children.some((c) => c.id === d.student_id)
+  if (!now || !known) next.student_id = now?.children.length === 1 ? now.children[0].id : ''
+  return next
 }
 
 export function Steps({ at }: { at: 2 | 3 }) {
@@ -61,18 +81,23 @@ const Option = ({ name, on, onPick, children }: { name: string; on: boolean; onP
   </label>
 )
 
+const Dot = ({ on }: { on: boolean }) => <span aria-hidden className={clsx('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', on ? 'border-brand' : 'border-muted')}>{on && <i className="size-2.5 rounded-full bg-brand" />}</span>
+
 export default function CheckoutPage() {
   useTitle('Thanh toán')
   const go = useNavigate()
   const { classes } = useCatalog()
   const { quoted, ready, error, reload, count, total, blocked } = useQuote()
-  const [d, setD] = useState<Draft>(readDraft)
+  const { token, profile } = useAccount()
+  const [d, setD] = useState<Draft>(() => withProfile(readDraft(), profile, null))
+  const [who, setWho] = useState(profile)
   const [errors, setErrors] = useState<Errors>({})
   const [problem, setProblem] = useState('')
   const [sending, setSending] = useState(false)
   const attempt = useRef({ key: '', body: '' })
   const trap = useRef<HTMLInputElement>(null)
   const form = useRef<HTMLFormElement>(null)
+  if (who !== profile) { setWho(profile); setD(withProfile(d, profile, who)); setErrors({}) }
   useEffect(() => saveDraft(d), [d])
   useEffect(() => { // bấm Quay lại từ trang OnePay: trình duyệt dựng lại trang cũ còn khoá nút
     const back = (e: PageTransitionEvent) => e.persisted && setSending(false)
@@ -83,12 +108,15 @@ export default function CheckoutPage() {
   if (!quoted.length) return <Notice title="Giỏ hàng đang trống" text="Chọn sản phẩm trước khi thanh toán."><LinkButton to="/san-pham">Xem sản phẩm</LinkButton></Notice>
   if (!ready) return error ? <Notice title="Chưa tải được đơn hàng" text={error}><Button onClick={reload}>Tải lại</Button></Notice> : <Loading />
 
+  const mine = profile?.children ?? []
+  const kids = d.student_id === OTHER ? [] : mine
+  const child = kids.find((c) => c.id === d.student_id)
   const put = <K extends keyof Draft>(k: K, v: Draft[K]) => { setD((o) => ({ ...o, [k]: v })); setErrors((o) => ({ ...o, [k]: undefined })) }
   const text = (k: 'contact_name' | 'phone' | 'email' | 'student_name') => ({ name: k, value: d[k], error: errors[k], maxLength: 140, onChange: (e: { target: { value: string } }) => put(k, e.target.value) })
   const show = (found: Errors) => { setErrors(found); requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')?.focus()) }
 
   async function pay(retry = true): Promise<void> {
-    const body = { ...d, website: trap.current?.value ?? '', lines: quoted.map((l) => ({ item: l.item, qty: l.qty, price: l.info!.price })) }
+    const body = { ...d, student_id: child?.id ?? '', ...(child && { student_name: child.name, class_title: child.class_title }), website: trap.current?.value ?? '', lines: quoted.map((l) => ({ item: l.item, qty: l.qty, price: l.info!.price })) }
     const now = JSON.stringify(body)
     if (attempt.current.body !== now) attempt.current = { key: crypto.randomUUID(), body: now } // đổi nội dung thì là lần đặt khác
     const { key } = attempt.current
@@ -102,7 +130,7 @@ export default function CheckoutPage() {
     e.preventDefault()
     if (sending) return
     setProblem('')
-    const found = check(d)
+    const found = check(d, child, kids)
     if (Object.keys(found).length) return show(found)
     setSending(true)
     try {
@@ -129,24 +157,31 @@ export default function CheckoutPage() {
         <div className="mt-6 grid items-start gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
           <details className="group bg-soft p-4 lg:hidden"><summary className="flex list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><span><b>Đơn hàng</b><span className="block text-[13px] text-muted">{quoted.length} sản phẩm, {count} món</span></span><span className="flex items-center gap-2 font-extrabold text-brand">{money(total)}<Icon name="chevron-right" size={18} className="rotate-90 group-open:-rotate-90" /></span></summary><div className="mt-4 border-t border-line pt-4">{items}</div></details>
           <div className="flex flex-col gap-10">
+            {!token && <div className="flex items-center gap-3 bg-soft px-4 py-4 lg:px-6"><Icon name="user" size={20} className="text-brand" /><p className="flex-1 text-[15px]"><span className="max-lg:hidden">Đăng nhập để điền sẵn thông tin và chọn đúng con.</span><span className="lg:hidden">Đăng nhập để chọn đúng con</span></p><button type="button" onClick={account.ask} className="shrink-0 text-[15px] font-bold text-brand underline">Đăng nhập</button></div>}
             <Part n={1} title="Người đặt hàng">
               <TextField label="Họ và tên phụ huynh" autoComplete="name" {...text('contact_name')} />
               <div className="grid gap-4 lg:grid-cols-2"><TextField label="Số điện thoại" type="tel" inputMode="tel" autoComplete="tel" {...text('phone')} /><TextField label="Email" type="email" autoComplete="email" {...text('email')} /></div>
             </Part>
             <Part n={2} title="Học sinh nhận hàng">
-              <div className="grid gap-4 lg:grid-cols-[1fr_200px]">
+              {kids.length > 0 ? (
+                <SelectField label="Học sinh" value={child?.id ?? ''} error={errors.student_id} placeholder="Chọn học sinh"
+                  options={kids.map((c) => [c.id, c.name, c.class_title ? `Lớp ${c.class_title}` : 'Chưa xếp lớp'])}
+                  onChange={(v) => { put('student_id', v); setErrors((o) => ({ ...o, receive_way: undefined })) }} />
+              ) : <div className="grid gap-4 lg:grid-cols-[1fr_200px]">
                 <TextField label="Họ và tên học sinh" autoComplete="off" {...text('student_name')} />
                 {classes.length ? <SelectField label="Lớp" value={d.class_title} error={errors.class_title} placeholder="Chọn lớp" options={classes.map((c) => [c, c])} onChange={(v) => put('class_title', v)} />
                   : <TextField label="Lớp" name="class_title" maxLength={40} value={d.class_title} error={errors.class_title} onChange={(e) => put('class_title', e.target.value)} />}
-              </div>
+              </div>}
+              {mine.length > 0 && <button type="button" onClick={() => put('student_id', kids.length ? OTHER : mine.length === 1 ? mine[0].id : '')} className="self-start text-sm font-bold text-brand underline">{kids.length ? 'Mua cho học sinh khác' : 'Chọn con trong hồ sơ'}</button>}
             </Part>
             <Part n={3} title="Nhận hàng">
-              <div role="radiogroup" aria-label="Nhận hàng" className="flex flex-col gap-3">{RECEIVE.map(([id, label, note]) => <Option key={id} name="receive_way" on={d.receive_way === id} onPick={() => put('receive_way', id)}><Icon name={id === 'class' ? 'box' : 'store'} className="text-brand" /><span><b className="text-[15px]">{label}</b><span className="block text-sm text-muted">{note}</span></span></Option>)}</div>
+              <div role="radiogroup" aria-label="Nhận hàng" tabIndex={-1} data-invalid={errors.receive_way ? '' : undefined} className="flex flex-col gap-3">{RECEIVE.map(([id, label, note]) => <Option key={id} name="receive_way" on={d.receive_way === id} onPick={() => put('receive_way', id)}><Icon name={id === 'class' ? 'box' : 'store'} className="text-brand" /><span><b className="text-[15px]">{label}</b><span className="block text-sm text-muted">{note}</span></span></Option>)}</div>
+              {errors.receive_way && <p role="alert" className="text-[13px] text-danger">{errors.receive_way}</p>}
             </Part>
             <Part n={4} title="Phương thức thanh toán">
               <div role="radiogroup" aria-label="Phương thức thanh toán" className="flex flex-col gap-3">{PAY.map(([id, label, note, marks]) => (
                 <Option key={id} name="pay_way" on={d.pay_way === id} onPick={() => put('pay_way', id)}>
-                  <span aria-hidden className={clsx('mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border', d.pay_way === id ? 'border-brand' : 'border-muted')}>{d.pay_way === id && <i className="size-2.5 rounded-full bg-brand" />}</span>
+                  <Dot on={d.pay_way === id} />
                   <span className="min-w-0"><b className="text-[15px]">{label}</b><span className="block text-sm text-muted">{note}</span><span className="mt-2 flex flex-wrap gap-1.5">{marks.map((m) => <span key={m} className="border border-line bg-white px-2 py-0.5 text-[11px] font-bold">{m}</span>)}</span></span>
                 </Option>
               ))}</div>

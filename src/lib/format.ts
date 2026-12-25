@@ -14,6 +14,9 @@ export function stamp(value: string | null | undefined) {
   return `${t.slice(0, 5)}, ${day}/${m}/${y}`
 }
 
+/** «0912345678» → «0912 345 678». */
+export const phoneText = (v: string) => v.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3')
+
 /** «S–2XL» hoặc cỡ duy nhất. */
 export function sizeRange(p: Product) {
   const names = p.sizes.map((s) => s.size).filter(Boolean)

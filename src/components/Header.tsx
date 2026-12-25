@@ -2,12 +2,14 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import logo from '@/assets/logo.png'
+import { account, useAccount } from '@/lib/account'
 import { useCart } from '@/lib/cart'
 import { CATEGORIES, newestFirst, phoneHref, useCatalog } from '@/lib/catalog'
-import { plain } from '@/lib/format'
+import { phoneText, plain } from '@/lib/format'
 import { useLinger } from '@/lib/motion'
 import type { Product } from '@/lib/types'
 import { Icon } from './Icon'
+import { LoginSheet } from './LoginSheet'
 import { MoreLink, Sheet } from './ui'
 
 const NAV = [['Trang chủ', '/'], ['Giới thiệu', '/gioi-thieu'], ['Sản phẩm', '/san-pham'], ['Thông tin', '/thong-tin'], ['Liên hệ', '/lien-he']] as const
@@ -92,7 +94,41 @@ function MegaMenu({ onSearch }: { onSearch: () => void }) {
   )
 }
 
+/** Nút Đăng nhập; đăng nhập rồi thì thành tên phụ huynh, bấm mở bảng nhỏ. */
+function Me() {
+  const { token, name, profile } = useAccount()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+  const [at, setAt] = useState(pathname)
+  if (at !== pathname) { setAt(pathname); setOpen(false) }
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const out = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    window.addEventListener('keydown', esc)
+    window.addEventListener('pointerdown', out)
+    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('pointerdown', out) }
+  }, [open])
+  const look = 'hidden items-center gap-2 text-base font-semibold lg:flex'
+  if (!token) return <button type="button" onClick={account.ask} className={look}><Icon name="user" />Đăng nhập</button>
+  const row = 'px-5 py-3 text-left text-[15px] font-semibold hover:bg-soft'
+  return (
+    <div ref={box} className="relative hidden lg:block">
+      <button type="button" aria-expanded={open} title={name} onClick={() => setOpen(!open)} className={look}><Icon name="user" /><span className="max-w-[150px] truncate">{name || 'Tài khoản'}</span><Icon name="chevron-down" size={18} className={clsx('transition-transform', !open && 'rotate-180')} /></button>
+      {open && (
+        <div className="drop-in absolute right-0 top-full mt-4 flex w-[280px] flex-col border border-line bg-white py-2 text-ink shadow-[0_8px_24px_rgb(0_40_85/0.12)]">
+          <div className="px-5 py-3"><p className="font-bold break-words">{name}</p>{profile && <p className="text-sm text-muted">{phoneText(profile.phone)}</p>}</div>
+          <Link to="/don-hang-cua-toi" onClick={() => setOpen(false)} className={clsx(row, 'text-brand')}>Đơn hàng của tôi</Link>
+          <button type="button" onClick={() => { setOpen(false); account.leave() }} className={row}>Đăng xuất</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Header() {
+  const { token, name } = useAccount()
   const contact = useCatalog().content?.contact
   const { count } = useCart()
   const [panel, setPanel] = useState<'' | 'menu' | 'search'>('')
@@ -128,6 +164,7 @@ export function Header() {
         <div className="flex items-center gap-5 text-brand">
           <button type="button" aria-label="Tìm sản phẩm" className="hidden lg:grid" onClick={() => setPanel(panel === 'search' ? '' : 'search')}><Icon name="search" /></button>
           <button type="button" aria-label="Tìm sản phẩm" className="grid lg:hidden" onClick={() => setSheet('search')}><Icon name="search" /></button>
+          <Me />
           <Link to="/gio-hang" aria-label={cartLabel} className="relative flex items-center gap-2 text-base font-semibold">
             <Icon name="cart" size={26} /><span className="hidden lg:inline">Giỏ hàng</span><Count n={count} className="absolute -right-2.5 -top-2 lg:static" />
           </Link>
@@ -152,12 +189,20 @@ export function Header() {
                   </NavLink>
                 ))}
                 <Link to="/gio-hang" onClick={() => setSheet('')} className="mt-6 flex items-center gap-3 text-base text-brand"><Icon name="cart" />Giỏ hàng<Count n={count} /></Link>
+                {token ? (
+                  <div className="mt-5 flex flex-col text-base">
+                    <p className="flex items-center gap-3 text-brand"><Icon name="user" /><span className="min-w-0 truncate">{name || 'Tài khoản'}</span></p>
+                    <Link to="/don-hang-cua-toi" onClick={() => setSheet('')} className="ml-9 mt-3 py-1.5 font-semibold">Đơn hàng của tôi</Link>
+                    <button type="button" onClick={() => { setSheet(''); account.leave() }} className="ml-9 self-start py-1.5 font-semibold text-muted">Đăng xuất</button>
+                  </div>
+                ) : <button type="button" onClick={() => { setSheet(''); account.ask() }} className="mt-5 flex items-center gap-3 self-start text-base text-brand"><Icon name="user" />Đăng nhập</button>}
               </nav>
               {contact && <div className="border-t border-line px-4 pb-8 pt-4"><a href={phoneHref(contact.phone)} className="font-bold text-brand">{contact.phone}</a><p className="text-sm text-muted">{contact.hours}</p></div>}
             </>
           )}
         </div>
       </Sheet>
+      <LoginSheet />
     </header>
   )
 }

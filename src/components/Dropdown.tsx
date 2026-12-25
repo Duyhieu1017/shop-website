@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { plain } from '@/lib/format'
 import { Icon } from './Icon'
 
-export interface DropdownOption { value: string; label: string; disabled?: boolean }
+/** `note`: dòng phụ dưới nhãn, tìm được như nhãn. */
+export interface DropdownOption { value: string; label: string; note?: string; disabled?: boolean }
 const SEARCH_FROM = 9
 const POPUP = 330
 
@@ -24,7 +25,7 @@ export function Dropdown({ value, options, onChange, className, children, align 
   const [q, setQ] = useState('')
   const [at, setAt] = useState(-1)
   const searchable = options.length >= SEARCH_FROM
-  const found = q.trim() ? options.filter((o) => plain(o.label).includes(plain(q.trim()))) : options
+  const found = q.trim() ? options.filter((o) => plain(`${o.label} ${o.note ?? ''}`).includes(plain(q.trim()))) : options
   const active = open && found[at] ? `${list}-${at}` : undefined
 
   useEffect(() => {
@@ -39,7 +40,8 @@ export function Dropdown({ value, options, onChange, className, children, align 
 
   function show() {
     const r = trigger.current!.getBoundingClientRect()
-    setUp(window.innerHeight - r.bottom < POPUP && r.top > window.innerHeight - r.bottom)
+    const below = window.innerHeight - r.bottom - (window.innerWidth < 1000 ? 110 : 0) // điện thoại có thanh thanh toán dính đáy
+    setUp(below < Math.min(POPUP, options.length * 60 + 16) && r.top > below)
     setQ('')
     setAt(options.findIndex((o) => o.value === value))
     setOpen(true)
@@ -89,7 +91,7 @@ export function Dropdown({ value, options, onChange, className, children, align 
             {found.map((o, i) => (
               <li key={o.value} id={`${list}-${i}`} role="option" aria-selected={o.value === value} aria-disabled={o.disabled} onMouseDown={(e) => e.preventDefault()} onMouseMove={() => !o.disabled && i !== at && setAt(i)} onClick={() => pick(o)}
                 className={clsx('flex min-h-11 items-center justify-between gap-4 whitespace-normal px-4 py-2 text-[15px]', o.disabled ? 'text-muted line-through' : 'cursor-pointer', i === at && !o.disabled && 'bg-soft', o.value === value ? 'font-bold text-brand' : 'font-normal')}>
-                {o.label}{o.value === value && <Icon name="check" size={18} />}
+                {o.note ? <span className="min-w-0"><span className="block break-words">{o.label}</span><span className="block text-[13px] font-normal text-muted">{o.note}</span></span> : o.label}{o.value === value && <Icon name="check" size={18} />}
               </li>
             ))}
           </ul>

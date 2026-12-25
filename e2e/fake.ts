@@ -28,11 +28,25 @@ export const PRODUCTS = [
 /** Chữ mặc định của máy chủ (`website_content.public`). */
 export const CONTENT = JSON.parse(readFileSync(new URL('./content.json', import.meta.url), 'utf8')) as Record<string, Record<string, string>>
 
-export interface Fake { checkouts: Record<string, unknown>[]; state: string; nextError: null | { code: string; message: string; data?: object }; stock: Record<string, number>; calls: string[]; emails: string[]; photos: Record<string, string>; content: typeof CONTENT }
+export const PROFILE = { name: 'Nguyễn Thị Lan', phone: '0912345678', email: 'lan@example.test', children: [{ id: 'HS1', name: 'Trần Minh An', class_title: '1A1' }, { id: 'HS2', name: 'Trần Bảo Ngọc', class_title: '6A2' }] }
+/** Số có hồ sơ và mã đúng của máy chủ giả */
+export const PHONE = '0912345678'
+export const CODE = '482913'
+const past = (key: string, code: string, created: string, order_status: string, student_name: string, class_title: string, titles: string[]) => ({
+  key, state: 'paid', code, amount: 860000, created, paid_at: created, transaction: '1', reason: null, pay_way: 'atm', receive_way: 'class', contact_name: PROFILE.name, email: PROFILE.email,
+  student_name, class_title, order_status, lines: titles.map((title, i) => ({ item: `${key}${i}`, qty: 1, price: 100000, title, size: 'M', product: 'polo1', image: '/e2e-img/polo-1.webp' })),
+})
+export const ORDERS = [
+  past('0b8f2c1e-1111-4a11-8a11-000000000001', 'WS-261225-0042', '2026-12-25 15:42:00', 'preparing', 'Trần Minh An', '1A1', ['Áo polo ngắn tay cấp 1', 'Quần dài', 'Túi ngủ', 'Tất dài']),
+  past('0b8f2c1e-1111-4a11-8a11-000000000002', 'WS-260918-0017', '2026-09-18 09:10:00', 'done', 'Trần Bảo Ngọc', '6A2', ['Áo polo dài tay cấp 2', 'Áo khoác']),
+  past('0b8f2c1e-1111-4a11-8a11-000000000003', 'WS-260905-0008', '2026-09-05 20:15:00', 'cancelled', 'Trần Minh An', '1A1', ['Túi ngủ']),
+]
+
+export interface Fake { profile: typeof PROFILE; orders: typeof ORDERS; token: string; tries: number; wait: number; checkouts: Record<string, unknown>[]; state: string; nextError: null | { code: string; message: string; data?: object }; stock: Record<string, number>; calls: string[]; emails: string[]; photos: Record<string, string>; content: typeof CONTENT }
 
 /** Máy chủ giả giữ trạng thái trong một ca test. Trả lời đúng khuôn của `erp.api.erp_sis.shop_website`. */
 export async function fake(page: Page): Promise<Fake> {
-  const s: Fake = { checkouts: [], state: 'paid', nextError: null, stock: {}, calls: [], emails: ['cuahang@example.test'], photos: {}, content: structuredClone(CONTENT) }
+  const s: Fake = { profile: structuredClone(PROFILE), orders: ORDERS, token: 'the-1', tries: 5, wait: 60, checkouts: [], state: 'paid', nextError: null, stock: {}, calls: [], emails: ['cuahang@example.test'], photos: {}, content: structuredClone(CONTENT) }
   const all = PRODUCTS.flatMap((p) => p.sizes.map((x) => ({ ...x, product: p.id, title: p.title, image: p.image })))
   const left = (i: { item: string; left: number }) => s.stock[i.item] ?? i.left
   await page.route('**/e2e-img/*', (r) => r.fulfill({ contentType: 'image/webp', body: readFileSync(`e2e/images/${r.request().url().split('/').pop()}`) }))
@@ -52,6 +66,19 @@ export async function fake(page: Page): Promise<Fake> {
       return ok({ ...p, description: 'Áo polo dệt kim, viền cổ và viền tay theo màu cấp học.', images: [p.image, '/e2e-img/polo-2.webp', '/e2e-img/polo-3.webp'], guide: { columns: [{ key: 'cao', label: 'Chiều cao (cm)' }], rows: [{ size: 'S', cells: { cao: '110-120' } }], how: 'Đo khi con đứng thẳng.', note: '', image: null } })
     }
     if (name === 'quote') return ok({ items: (body.items as string[]).flatMap((i) => all.filter((x) => x.item === i).map((x) => ({ ...x, left: left(x) }))) })
+    if (name === 'login_code') {
+      if (String(body.phone).replace(/\s/g, '') !== PHONE) return no('NO_PROFILE', 'Số này chưa có trong hồ sơ của trường')
+      s.tries = 5
+      return ok({ phone: PHONE, wait: s.wait })
+    }
+    if (name === 'login') {
+      if (body.code !== CODE) return --s.tries > 0 ? no('CODE_WRONG', `Mã chưa đúng. Quý phụ huynh còn ${s.tries} lần thử.`, { left: s.tries }) : no('CODE_EXPIRED', 'Mã nhập sai quá nhiều lần, Quý phụ huynh vui lòng lấy mã mới.')
+      return ok({ token: s.token, profile: s.profile })
+    }
+    const sent = route.request().headers()['x-shop-token']
+    if ((sent || name === 'profile' || name === 'my_orders') && sent !== s.token) return no('LOGIN_EXPIRED', 'Phiên đăng nhập đã hết, Quý phụ huynh vui lòng đăng nhập lại.')
+    if (name === 'profile') return ok(s.profile)
+    if (name === 'my_orders') return ok({ items: s.orders })
     if (name === 'checkout') {
       if (s.nextError) { const e = s.nextError; s.nextError = null; return no(e.code, e.message, e.data) }
       s.checkouts.push(body)

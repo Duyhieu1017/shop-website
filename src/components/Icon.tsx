@@ -4,8 +4,8 @@ const FILES = import.meta.glob<string>('../assets/icons/*.svg', { eager: true, q
 const url = (name: string) => FILES[`../assets/icons/${name}.svg`]
 
 export type IconName =
-  | 'book' | 'box' | 'call' | 'cart' | 'check' | 'chevron-down' | 'chevron-left' | 'chevron-right' | 'clock' | 'close' | 'filter' | 'heart' | 'image'
-  | 'layout' | 'menu' | 'message' | 'minus' | 'pen-ruler' | 'plus' | 'ruler' | 'scan' | 'school' | 'search' | 'shield' | 'store' | 'swap'
+  | 'book' | 'box' | 'call' | 'cart' | 'check' | 'chevron-down' | 'chevron-left' | 'chevron-right' | 'clock' | 'close' | 'filter' | 'image'
+  | 'layout' | 'menu' | 'message' | 'minus' | 'pen-ruler' | 'plus' | 'ruler' | 'scan' | 'school' | 'search' | 'shield' | 'store' | 'swap' | 'user'
 
 /** Icon Iconly lấy từ Figma, tô theo màu chữ. */
 export function Icon({ name, size = 24, className }: { name: IconName; size?: number; className?: string }) {

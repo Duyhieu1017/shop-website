@@ -3,19 +3,10 @@ import { useParams } from 'react-router'
 import { Icon } from '@/components/Icon'
 import { Button, Crumbs, LinkButton, Loading, Notice } from '@/components/ui'
 import { money, stamp } from '@/lib/format'
-import type { OrderView } from '@/lib/types'
+import { statusOf, studentOf } from '@/lib/orders'
 import { useOrder } from '@/lib/useOrder'
 import { useTitle } from '@/lib/useTitle'
 import { PAY_LABEL, Place } from './ResultPage'
-
-function statusOf(o: OrderView): [string, string] {
-  if (o.state === 'pending') return ['Đang chờ thanh toán', 'bg-peach']
-  if (o.state === 'checking') return ['Đang kiểm tra thanh toán', 'bg-peach']
-  if (o.state === 'failed') return ['Chưa thanh toán', 'bg-rose']
-  if (o.state === 'refunded') return ['Đã hoàn tiền', 'bg-sky']
-  if (o.order_status === 'cancelled') return ['Đã huỷ', 'bg-rose']
-  return o.order_status === 'done' ? ['Đã nhận hàng', 'bg-mint'] : ['Đang chuẩn bị', 'bg-sky']
-}
 
 export default function OrderPage() {
   const { key = '' } = useParams()
@@ -30,7 +21,7 @@ export default function OrderPage() {
       <Crumbs items={[['Trang chủ', '/'], [`Đơn ${o.code}`]]} />
       <div className="mx-auto flex max-w-[800px] flex-col gap-8">
         <div><div className="flex flex-wrap items-center gap-4"><h1 className="text-[28px] font-extrabold text-brand lg:text-[40px]">Đơn {o.code}</h1><span className={clsx('rounded-full px-4 py-1.5 text-sm font-bold', tone)}>{label}</span></div>
-          <p className="mt-2 text-[15px] text-muted">Đặt lúc {stamp(o.created)}. Cho {o.student_name}, lớp {o.class_title}.</p></div>
+          <p className="mt-2 text-[15px] text-muted">Đặt lúc {stamp(o.created)}. Cho {studentOf(o)}.</p></div>
         {o.state === 'paid' && o.order_status !== 'cancelled' && (
           <ol className="grid grid-cols-4 gap-2">{steps.map((s, i) => (
             <li key={s} aria-current={i + 1 === at ? 'step' : undefined} className="flex flex-col items-center gap-2 text-center text-[13px] lg:text-[15px]">
