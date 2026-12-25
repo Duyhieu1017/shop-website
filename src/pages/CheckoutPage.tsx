@@ -120,11 +120,12 @@ export default function CheckoutPage() {
     const now = JSON.stringify(body)
     if (attempt.current.body !== now) attempt.current = { key: crypto.randomUUID(), body: now } // đổi nội dung thì là lần đặt khác
     const { key } = attempt.current
-    const res = await api.checkout({ ...body, key })
-    pendingKey.set(key)
+    // `replace`: lượt trước bỏ dở để sửa giỏ, máy chủ nhả hàng của lượt đó. Lượt đó hoá ra đã trả thì máy chủ trả về chính nó.
+    const res = await api.checkout({ ...body, key, replace: pendingKey.get() ?? '' })
+    pendingKey.set(res.key)
     if (res.pay_url) return window.location.assign(res.pay_url)
     if (res.state === 'failed' && retry) { attempt.current.body = ''; return pay(false) }
-    go(`/ket-qua/${key}`)
+    go(`/ket-qua/${res.key}`)
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault()

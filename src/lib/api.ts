@@ -41,7 +41,8 @@ async function call<T>(name: string, body?: object, query = ''): Promise<T> {
 export const api = {
   catalog: () => call<Catalog>('catalog'),
   product: (id: string) => call<ProductDetail>('product', undefined, `?id=${encodeURIComponent(id)}`),
-  quote: (items: string[]) => call<{ items: QuoteItem[] }>('quote', { items }),
+  /** `key`: lượt đang chờ trả của chính khách này, hàng lượt đó giữ vẫn tính là mua được. */
+  quote: (items: string[], key: string) => call<{ items: QuoteItem[] }>('quote', { items, key }),
   checkout: (form: object) => call<{ key: string; state: string; pay_url: string | null }>('checkout', form),
   order: (key: string) => call<OrderView>('order', { key }),
   loginCode: (phone: string) => call<{ phone: string; wait: number }>('login_code', { phone }),

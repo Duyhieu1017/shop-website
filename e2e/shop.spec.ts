@@ -240,6 +240,43 @@ test('that-bai: giữ giỏ, thông tin còn nguyên, trả lại bằng khoá m
   await expect(page.getByRole('heading', { name: 'OnePay giả' })).toBeVisible()
   expect(api.checkouts[1].key).not.toBe(api.checkouts[0].key)
 })
+test('sua-gio: đặt lại thì nhả hàng lượt cũ; lượt cũ đã trả thì về đơn đó', async ({ page }) => {
+  await toCheckout(page)
+  await fill(page)
+  await button(page, /^Thanh toán/).click()
+  await expect(page.getByRole('heading', { name: 'OnePay giả' })).toBeVisible()
+  const first = api.checkouts[0].key as string
+  const again = async () => {
+    await page.goto('/thanh-toan')
+    await expect.poll(() => api.quotes.at(-1)?.key).toBe(first)
+    await page.getByText('Tôi đã đọc và đồng ý').click({ position: { x: 5, y: 8 } })
+    await button(page, /^Thanh toán/).click()
+  }
+  api.lateOld = true
+  await again()
+  await expect(page).toHaveURL(`/ket-qua/${first}`)
+  expect(api.checkouts).toHaveLength(1)
+})
+test('sua-gio: gửi kèm khoá của lượt bỏ dở', async ({ page }) => {
+  await toCheckout(page)
+  await fill(page)
+  await button(page, /^Thanh toán/).click()
+  await expect(page.getByRole('heading', { name: 'OnePay giả' })).toBeVisible()
+  await page.goto('/thanh-toan')
+  await page.getByText('Tôi đã đọc và đồng ý').click({ position: { x: 5, y: 8 } })
+  await button(page, /^Thanh toán/).click()
+  await expect(page.getByRole('heading', { name: 'OnePay giả' })).toBeVisible()
+  expect(api.checkouts[1].replace).toBe(api.checkouts[0].key)
+})
+test('tai-khoan: chưa duyệt thì ẩn, duyệt rồi thì hiện', async ({ page }) => {
+  await page.goto('/thong-tin')
+  await expect(page.getByRole('heading', { name: 'Hướng dẫn mua hàng' })).toBeVisible()
+  await expect(page.getByText('Số tài khoản')).toHaveCount(0)
+  api.bank = [{ label: 'Đồng phục', owner: 'Trường Thử', number: '123 456 789', bank: 'Ngân hàng Thử', memo: '' }]
+  await page.reload()
+  await expect(page.locator('#thanh-toan dd')).toHaveText(['Trường Thử', '123 456 789', 'Ngân hàng Thử'])
+  await shot(page, 'x-tai-khoan')
+})
 test('dang-cho: tự cập nhật khi tiền về', async ({ page }) => {
   await toCheckout(page)
   await fill(page)

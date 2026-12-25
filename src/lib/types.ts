@@ -45,7 +45,7 @@ export interface Content {
   slide_2: Slide
   slide_3: Slide
   buy: Block
-  pay: Block & Record<'bank_title' | 'bank_owner' | 'bank_number' | 'bank_name' | 'bank_memo' | 'counter', string>
+  pay: Block & { counter: string }
   receive: Block
   /** Theo Chính sách đổi trả ở Cài đặt */
   return: Block
@@ -53,7 +53,10 @@ export interface Content {
   about: Block & Record<'has_title' | `has_${1 | 2 | 3}_${'title' | 'text'}` | 'how_title' | `how_${1 | 2 | 3 | 4}_${'title' | 'text'}` | 'end_title' | 'end_label', string>
 }
 
-export interface Catalog { products: Product[]; classes: string[]; emails?: string[]; photos?: Photos; content: Content }
+/** Tài khoản nhận chuyển khoản, chỉ có khi hai người ở WIS đã khai và duyệt. */
+export interface BankAccount { label: string; owner: string; number: string; bank: string; memo: string }
+
+export interface Catalog { products: Product[]; classes: string[]; emails?: string[]; photos?: Photos; content: Content; bank?: BankAccount[] }
 
 export interface QuoteItem { item: string; product: string; title: string; size: string; price: number; left: number; image: string }
 

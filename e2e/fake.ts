@@ -42,11 +42,11 @@ export const ORDERS = [
   past('0b8f2c1e-1111-4a11-8a11-000000000003', 'WS-260905-0008', '2026-09-05 20:15:00', 'cancelled', 'Trần Minh An', '1A1', ['Túi ngủ']),
 ]
 
-export interface Fake { profile: typeof PROFILE; orders: typeof ORDERS; token: string; tries: number; wait: number; checkouts: Record<string, unknown>[]; state: string; nextError: null | { code: string; message: string; data?: object }; stock: Record<string, number>; calls: string[]; emails: string[]; photos: Record<string, string>; content: typeof CONTENT }
+export interface Fake { profile: typeof PROFILE; orders: typeof ORDERS; token: string; tries: number; wait: number; checkouts: Record<string, unknown>[]; state: string; /** Lượt cũ hoá ra đã trả khi khách đặt lại */ lateOld: boolean; nextError: null | { code: string; message: string; data?: object }; stock: Record<string, number>; calls: string[]; emails: string[]; photos: Record<string, string>; content: typeof CONTENT; bank: Record<string, string>[]; quotes: Record<string, unknown>[] }
 
 /** Máy chủ giả giữ trạng thái trong một ca test. Trả lời đúng khuôn của `erp.api.erp_sis.shop_website`. */
 export async function fake(page: Page): Promise<Fake> {
-  const s: Fake = { profile: structuredClone(PROFILE), orders: ORDERS, token: 'the-1', tries: 5, wait: 60, checkouts: [], state: 'paid', nextError: null, stock: {}, calls: [], emails: ['cuahang@example.test'], photos: {}, content: structuredClone(CONTENT) }
+  const s: Fake = { profile: structuredClone(PROFILE), orders: ORDERS, token: 'the-1', tries: 5, wait: 60, checkouts: [], state: 'paid', lateOld: false, nextError: null, stock: {}, calls: [], emails: ['cuahang@example.test'], photos: {}, content: structuredClone(CONTENT), bank: [], quotes: [] }
   const all = PRODUCTS.flatMap((p) => p.sizes.map((x) => ({ ...x, product: p.id, title: p.title, image: p.image })))
   const left = (i: { item: string; left: number }) => s.stock[i.item] ?? i.left
   await page.route('**/e2e-img/*', (r) => r.fulfill({ contentType: 'image/webp', body: readFileSync(`e2e/images/${r.request().url().split('/').pop()}`) }))
@@ -59,12 +59,13 @@ export async function fake(page: Page): Promise<Fake> {
     const send = (json: object) => route.fulfill({ json: { message: json } })
     const ok = (data: object) => send({ success: true, data })
     const no = (code: string, message: string, data = {}) => send({ success: false, code, message, data })
-    if (name === 'catalog') return ok({ products: PRODUCTS, groups: [], classes: ['1A1', '1A2', '2A1', '2A2', '3A1', '3A2', '4A1', '5A1', '6B1', '7B1', '8B1', '9B1', '10A1', '11A1', '12A1'], emails: s.emails, photos: s.photos, content: s.content })
+    if (name === 'catalog') return ok({ products: PRODUCTS, groups: [], classes: ['1A1', '1A2', '2A1', '2A2', '3A1', '3A2', '4A1', '5A1', '6B1', '7B1', '8B1', '9B1', '10A1', '11A1', '12A1'], emails: s.emails, photos: s.photos, content: s.content, bank: s.bank })
     if (name === 'product') {
       const p = PRODUCTS.find((x) => x.id === url.searchParams.get('id'))
       if (!p) return no('NOT_FOUND', 'Mặt hàng này không còn bán')
       return ok({ ...p, description: 'Áo polo dệt kim, viền cổ và viền tay theo màu cấp học.', images: [p.image, '/e2e-img/polo-2.webp', '/e2e-img/polo-3.webp'], guide: { columns: [{ key: 'cao', label: 'Chiều cao (cm)' }], rows: [{ size: 'S', cells: { cao: '110-120' } }], how: 'Đo khi con đứng thẳng.', note: '', image: null } })
     }
+    if (name === 'quote') s.quotes.push(body)
     if (name === 'quote') return ok({ items: (body.items as string[]).flatMap((i) => all.filter((x) => x.item === i).map((x) => ({ ...x, left: left(x) }))) })
     if (name === 'login_code') {
       if (String(body.phone).replace(/\s/g, '') !== PHONE) return no('NO_PROFILE', 'Số này chưa có trong hồ sơ của trường')
@@ -81,6 +82,8 @@ export async function fake(page: Page): Promise<Fake> {
     if (name === 'my_orders') return ok({ items: s.orders })
     if (name === 'checkout') {
       if (s.nextError) { const e = s.nextError; s.nextError = null; return no(e.code, e.message, e.data) }
+      const paid = s.checkouts.find((x) => x.key === body.replace)
+      if (s.state === 'paid' && paid && s.lateOld) return ok({ key: paid.key as string, state: 'paid', pay_url: null })
       s.checkouts.push(body)
       return ok({ key: body.key, state: 'pending', pay_url: 'https://mtf.onepay.vn/paygate/vpcpay.op?x=1' })
     }

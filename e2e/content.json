@@ -40,11 +40,6 @@
  "pay": {
   "title": "Phương thức thanh toán",
   "text": "Trên website, đơn hàng được thanh toán qua cổng OnePay: thẻ ATM nội địa và tài khoản ngân hàng, mã QR, hoặc thẻ quốc tế. Hàng được giữ 15 phút trong lúc chờ thanh toán. Cửa hàng không lưu thông tin thẻ.",
-  "bank_title": "Chuyển khoản khi mua trực tiếp tại quầy",
-  "bank_owner": "Công ty Cổ phần Đầu tư và Phát triển Giáo dục S.S.G",
-  "bank_number": "100 443 2055",
-  "bank_name": "SHB, chi nhánh Hoàn Kiếm",
-  "bank_memo": "Phí [Dịch vụ] cho HS [Họ và tên] [Lớp] [Mã học sinh]",
   "counter": "Thanh toán tại trường: Phòng Tài chính Kế toán, tầng 1 nhà Respect."
  },
  "receive": {

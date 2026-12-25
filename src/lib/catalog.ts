@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { api, messageOf } from './api'
 import { plain } from './format'
 import { useShown, withDraft } from './preview'
-import type { Content, Level, Product, Photos } from './types'
+import type { BankAccount, Content, Level, Product, Photos } from './types'
 
 /** Danh mục trên website. Kho xếp hàng theo nhóm lớn (Đồng phục…), nên danh mục nhỏ suy từ tên hàng rồi mới tới tên nhóm. */
 export const CATEGORIES = [
@@ -61,8 +61,8 @@ function keepContent(content: Content) {
   return content
 }
 
-interface State { products: Product[] | null; classes: string[]; emails: string[]; photos: Photos; content: Content | null; error: string }
-let state: State = { products: null, classes: [], emails: [], photos: {}, content: lastContent(), error: '' }
+interface State { products: Product[] | null; classes: string[]; emails: string[]; photos: Photos; content: Content | null; bank: BankAccount[]; error: string }
+let state: State = { products: null, classes: [], emails: [], photos: {}, content: lastContent(), bank: [], error: '' }
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 const set = (next: State) => { state = next; listeners.forEach((f) => f()) }
@@ -72,7 +72,7 @@ let loadedAt = 0
 export function loadCatalog(force = false) {
   if (loading || (!force && state.products && Date.now() - loadedAt < 30 * 60_000)) return
   loading = api.catalog()
-    .then((d) => { loadedAt = Date.now(); set({ products: d.products, classes: d.classes, emails: d.emails ?? [], photos: d.photos ?? {}, content: keepContent(d.content), error: '' }) })
+    .then((d) => { loadedAt = Date.now(); set({ products: d.products, classes: d.classes, emails: d.emails ?? [], photos: d.photos ?? {}, content: keepContent(d.content), bank: d.bank ?? [], error: '' }) })
     .catch((e) => set({ ...state, error: messageOf(e) }))
     .finally(() => { loading = null })
 }
