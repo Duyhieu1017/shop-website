@@ -17,7 +17,7 @@ export function useQuote() {
     if (!key) return
     let live = true
     const items = key.split('|')
-    api.quote(items, pendingKey.get() ?? '')
+    api.quote(items, pendingKey.get())
       .then((d) => { if (live) { setError(''); setKnown(Object.fromEntries(items.map((i) => [i, d.items.find((x) => x.item === i) ?? null]))) } })
       .catch((e) => live && setError(messageOf(e)))
     return () => { live = false }

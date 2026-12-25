@@ -121,7 +121,7 @@ export default function CheckoutPage() {
     if (attempt.current.body !== now) attempt.current = { key: crypto.randomUUID(), body: now } // đổi nội dung thì là lần đặt khác
     const { key } = attempt.current
     // `replace`: lượt trước bỏ dở để sửa giỏ, máy chủ nhả hàng của lượt đó. Lượt đó hoá ra đã trả thì máy chủ trả về chính nó.
-    const res = await api.checkout({ ...body, key, replace: pendingKey.get() ?? '' })
+    const res = await api.checkout({ ...body, key, replace: pendingKey.get() })
     pendingKey.set(res.key)
     if (res.pay_url) return window.location.assign(res.pay_url)
     if (res.state === 'failed' && retry) { attempt.current.body = ''; return pay(false) }

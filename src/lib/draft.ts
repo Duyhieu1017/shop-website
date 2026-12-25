@@ -20,5 +20,21 @@ export const saveDraft = (d: Draft) => put('shop.draft', JSON.stringify(d))
 /** Đăng xuất: không để lại tên, số điện thoại của phụ huynh trong tab. */
 export const dropDraft = () => saveDraft(EMPTY)
 
-/** Khoá của lần đặt đang chờ trả: OnePay trả về thiếu tham số thì vẫn mở được trang kết quả. */
-export const pendingKey = { get: () => get('shop.pending'), set: (k: string) => put('shop.pending', k) }
+const PENDING = 'shop.pending'
+/** Lâu hơn thời gian máy chủ còn nhận ra lượt cũ; quá hạn thì bỏ để máy dùng chung không mở lại được đơn cũ. */
+const PENDING_MS = 2 * 60 * 60_000
+/** Khoá của lần đặt đang chờ trả, nằm ở `localStorage` cùng giỏ: mở tab mới vẫn báo được máy chủ lượt cũ, không trả tiền hai lần.
+ *  OnePay trả về thiếu tham số thì cũng nhờ khoá này mà mở được trang kết quả. */
+export const pendingKey = {
+  get(): string {
+    try {
+      const { key, at } = JSON.parse(localStorage.getItem(PENDING) || '{}') as { key?: unknown; at?: unknown }
+      if (typeof key === 'string' && typeof at === 'number' && Date.now() - at < PENDING_MS) return key
+      localStorage.removeItem(PENDING)
+    } catch { /* bỏ qua */ }
+    return ''
+  },
+  set(key: string) {
+    try { if (key) localStorage.setItem(PENDING, JSON.stringify({ key, at: Date.now() })); else localStorage.removeItem(PENDING) } catch { /* bỏ qua */ }
+  },
+}

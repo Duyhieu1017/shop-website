@@ -268,6 +268,31 @@ test('sua-gio: gửi kèm khoá của lượt bỏ dở', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'OnePay giả' })).toBeVisible()
   expect(api.checkouts[1].replace).toBe(api.checkouts[0].key)
 })
+test('tab-moi: vẫn gửi kèm khoá của lượt bỏ dở; quá 2 giờ thì thôi', async ({ page }) => {
+  const order = async () => {
+    await page.goto('/thanh-toan')
+    await fill(page)
+    await button(page, /^Thanh toán/).click()
+    await expect(page.getByRole('heading', { name: 'OnePay giả' })).toBeVisible()
+  }
+  /** Tab mới: mất hết `sessionStorage`, còn `localStorage` */
+  const newTab = async (age = 0) => {
+    await page.goto('/gio-hang')
+    await page.evaluate((ms) => {
+      sessionStorage.clear()
+      const kept = JSON.parse(localStorage.getItem('shop.pending')!)
+      localStorage.setItem('shop.pending', JSON.stringify({ ...kept, at: kept.at - ms }))
+    }, age)
+  }
+  await toCheckout(page)
+  await order()
+  await newTab()
+  await order()
+  expect(api.checkouts[1].replace).toBe(api.checkouts[0].key)
+  await newTab(2 * 60 * 60_000)
+  await order()
+  expect(api.checkouts[2].replace).toBe('')
+})
 test('tai-khoan: chưa duyệt thì ẩn, duyệt rồi thì hiện', async ({ page }) => {
   await page.goto('/thong-tin')
   await expect(page.getByRole('heading', { name: 'Hướng dẫn mua hàng' })).toBeVisible()

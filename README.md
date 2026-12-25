@@ -4,7 +4,7 @@ Trang bán hàng công khai (đồng phục, vở, sách, túi ngủ). Mua khôn
 
 - Máy chủ: `erp.api.erp_sis.shop_website` (repo frappe-erp), hợp đồng ở `docs/shop-website.md` của repo đó.
 - Trang chỉ gọi đường dẫn tương đối `/api/method/erp.api.erp_sis.shop_website.*`; nginx chuyển tiếp (`nginx.production.conf`).
-- Giỏ hàng nằm ở `localStorage` (chỉ mã hàng và số lượng). Thông tin đang điền nằm ở `sessionStorage`, đóng tab là mất.
+- Giỏ hàng nằm ở `localStorage` (chỉ mã hàng và số lượng). Thông tin đang điền nằm ở `sessionStorage`, đóng tab là mất. Khoá của lần đặt đang chờ trả (`shop.pending`) nằm ở `localStorage` cùng giỏ, giữ 2 giờ, để mở tab mới không trả tiền hai lần.
 
 ## Chạy
 
